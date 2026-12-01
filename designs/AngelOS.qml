@@ -8,7 +8,12 @@ import Quickshell
 // Нет его кода — простое поле пароля, чтобы экран всё равно открывался.
 DesignBase {
   id: root
-  field: ngo.status === Loader.Ready ? null : fallback
+  field: ngo.status === Loader.Ready ? ngoField : fallback
+  // LockHost ждёт поле пароля с forceFocus(): у него поле внутри NgoLock — фокус уходит ему
+  Item {
+    id: ngoField
+    function forceFocus() { if (ngo.item) ngo.item.forceActiveFocus() }
+  }
 
   readonly property string screenName: {
     var w = root.QsWindow.window
