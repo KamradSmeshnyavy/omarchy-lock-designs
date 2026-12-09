@@ -1,11 +1,12 @@
 import QtQuick
+import QtQuick.Effects
+import QtMultimedia
 import Quickshell
 import Quickshell.Services.Mpris
 import qs.Commons as Commons
 
 // Mono (райс Mono — экран блокировки с видео agridyne/dotfiles-dt на r/unixporn, его Plasma-лок; код свой, пароль и
-// PAM — стоковые Omarchy): фон — кадр его видео Digital Gaze (глаз с вертикальными строками; 0r-gaze-still.jpg темы
-// mono-dark), сверху по центру — крупные полупрозрачные часы «7:08 PM» и дата «Sunday, May 17, 2026» JetBrains Mono;
+// PAM — стоковые Omarchy): фон — его живое видео Digital Gaze (0r-gaze.mp4, без звука; пока не пошло — кадр 0r-gaze-still.jpg темы mono-dark), сверху по центру — крупные полупрозрачные часы «7:08 PM» и дата «Sunday, May 17, 2026» JetBrains Mono;
 // по центру — круглый аватар (~/.face, без него — кадр с девушкой в VR-шлеме), имя, тёмное поле пароля с «глазом» и
 // отдельной кнопкой-стрелкой, под ним — что играет и пауза; внизу — круглые кнопки «Sleep» и «Switch User».
 DesignBase {
@@ -13,7 +14,7 @@ DesignBase {
   field: pw
 
   readonly property string mono: Qt.fontFamilies().indexOf("JetBrainsMono Nerd Font") !== -1 ? "JetBrainsMono Nerd Font" : root.font
-  readonly property real s: height / 1080
+  readonly property real s: height / 1080 * 1.2
   readonly property string themeBg: Quickshell.env("HOME") + "/.config/omarchy/themes/mono-dark/backgrounds/"
   readonly property color soft: Qt.rgba(0.86, 0.86, 0.87, 0.75)
   readonly property var player: {
@@ -33,6 +34,17 @@ DesignBase {
     fillMode: Image.PreserveAspectCrop
     asynchronous: true
     sourceSize.width: width; sourceSize.height: height
+  }
+  // живые обои, как у него: само видео Digital Gaze поверх кадра (кадр виден, пока видео не пошло)
+  Video {
+    id: live
+    anchors.fill: parent
+    visible: root.loadBackground && playbackState === MediaPlayer.PlayingState
+    source: root.loadBackground ? "file://" + root.themeBg + "0r-gaze.mp4" : ""
+    fillMode: VideoOutput.PreserveAspectCrop
+    loops: MediaPlayer.Infinite
+    muted: true
+    autoPlay: true
   }
   Rectangle { anchors.fill: parent; color: Qt.rgba(0, 0, 0, bg.status === Image.Ready ? 0.12 : 0) }
 
@@ -59,7 +71,7 @@ DesignBase {
       font.family: root.mono; font.pixelSize: 22 * root.s
     }
 
-    // аватар
+    // аватар: круг с серой каймой, картинка обрезана круглой маской
     Rectangle {
       id: avatar
       anchors.horizontalCenter: parent.horizontalCenter
@@ -67,20 +79,32 @@ DesignBase {
       width: 92 * root.s; height: width; radius: width / 2
       color: "#2a2a2c"
       border.width: 2 * root.s; border.color: Qt.rgba(0.6, 0.6, 0.62, 0.7)
-      clip: true
-      Image {
-        id: faceImg
+      Item {
+        id: avatarPic
         anchors.fill: parent; anchors.margins: 2 * root.s
-        source: "file://" + Quickshell.env("HOME") + "/.face"
-        fillMode: Image.PreserveAspectCrop
-        visible: status === Image.Ready
+        visible: false
+        layer.enabled: true
+        Image {
+          id: faceImg
+          anchors.fill: parent
+          source: "file://" + Quickshell.env("HOME") + "/.face"
+          fillMode: Image.PreserveAspectCrop
+          visible: status === Image.Ready
+        }
+        Image {
+          anchors.fill: parent
+          visible: faceImg.status !== Image.Ready
+          source: "file://" + root.themeBg + "0r-still.jpg"
+          sourceClipRect: Qt.rect(1170, 380, 900, 900)
+          fillMode: Image.PreserveAspectCrop
+        }
       }
-      Image {
-        anchors.fill: parent; anchors.margins: 2 * root.s
-        visible: faceImg.status !== Image.Ready
-        source: "file://" + root.themeBg + "0r-still.jpg"
-        sourceClipRect: Qt.rect(1170, 380, 900, 900)
-        fillMode: Image.PreserveAspectCrop
+      Rectangle { id: avatarMask; anchors.fill: avatarPic; radius: width / 2; visible: false; layer.enabled: true }
+      MultiEffect {
+        anchors.fill: avatarPic
+        source: avatarPic
+        maskEnabled: true
+        maskSource: avatarMask
       }
     }
     Text {
