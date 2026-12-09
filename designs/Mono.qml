@@ -1,132 +1,182 @@
 import QtQuick
 import Quickshell
+import Quickshell.Services.Mpris
 import qs.Commons as Commons
 
-// Mono (райс Mono, по мотивам стола agridyne/dotfiles-dt — своё; пароль и PAM — стоковые Omarchy): стоп-кадр обоев
-// (у видео-обоев — 0r-still.jpg рядом с ними, иначе картинка как есть) под затемнением; слева внизу — его двоичные
-// часы BCD (ЧЧ ММ СС × 8 4 2 1) и время цифрами; справа — HUD «BUNKER_LINK : LOCKED [ X ]», «UNIT_ID : имя»; по центру
-// внизу — остров со стальными полосами и строкой «ACCESS_CODE : ••••▮». Неверный пароль — «ACCESS_DENIED // N» и тряска.
+// Mono (райс Mono — экран блокировки с видео agridyne/dotfiles-dt на r/unixporn, его Plasma-лок; код свой, пароль и
+// PAM — стоковые Omarchy): фон — кадр его видео Digital Gaze (глаз с вертикальными строками; 0r-gaze-still.jpg темы
+// mono-dark), сверху по центру — крупные полупрозрачные часы «7:08 PM» и дата «Sunday, May 17, 2026» JetBrains Mono;
+// по центру — круглый аватар (~/.face, без него — кадр с девушкой в VR-шлеме), имя, тёмное поле пароля с «глазом» и
+// отдельной кнопкой-стрелкой, под ним — что играет и пауза; внизу — круглые кнопки «Sleep» и «Switch User».
 DesignBase {
   id: root
   field: pw
 
   readonly property string mono: Qt.fontFamilies().indexOf("JetBrainsMono Nerd Font") !== -1 ? "JetBrainsMono Nerd Font" : root.font
-  readonly property real s: Math.min(1.5, height / 1080)
-  readonly property color ink: "#f2f2f3"
-  readonly property color dimInk: Qt.rgba(0.95, 0.95, 0.95, 0.5)
-  readonly property bool video: /\.(mp4|m4v|mov|webm|mkv|avi|gif)$/i.test(root.backgroundPath)
-  readonly property string still: video ? root.backgroundPath.replace(/[^\/]+$/, "0r-still.jpg") : root.backgroundPath
+  readonly property real s: height / 1080
+  readonly property string themeBg: Quickshell.env("HOME") + "/.config/omarchy/themes/mono-dark/backgrounds/"
+  readonly property color soft: Qt.rgba(0.86, 0.86, 0.87, 0.75)
+  readonly property var player: {
+    var l = Mpris.players.values
+    for (var i = 0; i < l.length; i++) if (l[i].isPlaying) return l[i]
+    return l.length ? l[0] : null
+  }
 
   property date now: new Date()
   Timer { interval: 1000; repeat: true; running: true; triggeredOnStart: true; onTriggered: root.now = new Date() }
-  readonly property var digits: {
-    var t = Qt.formatTime(now, "HHmmss")
-    return [0, 1, 2, 3, 4, 5].map(function(i) { return Number(t.charAt(i)) })
-  }
 
   Rectangle { anchors.fill: parent; color: "#141416" }
-  // у чужих видео-обоев стоп-кадра рядом нет — тогда стоп-кадр темы Mono
-  readonly property string fallback: Quickshell.env("HOME") + "/.config/omarchy/themes/mono-dark/backgrounds/0r-still.jpg"
-  property bool useFallback: false
-  onStillChanged: useFallback = false
   Image {
+    id: bg
     anchors.fill: parent
-    source: !root.loadBackground ? "" : root.useFallback || root.still === "" ? "file://" + root.fallback : "file://" + root.still
-    onStatusChanged: if (status === Image.Error && !root.useFallback) root.useFallback = true
+    source: root.loadBackground ? "file://" + root.themeBg + "0r-gaze-still.jpg" : ""
     fillMode: Image.PreserveAspectCrop
     asynchronous: true
-    sourceSize.width: width
-    sourceSize.height: height
+    sourceSize.width: width; sourceSize.height: height
   }
-  Rectangle { anchors.fill: parent; color: Qt.rgba(0, 0, 0, 0.45) }
+  Rectangle { anchors.fill: parent; color: Qt.rgba(0, 0, 0, bg.status === Image.Ready ? 0.12 : 0) }
 
   property real ui_: 0
-  NumberAnimation on ui_ { from: 0; to: 1; duration: root.reduceMotion ? 0 : 600; easing.type: Easing.OutCubic; running: true }
+  NumberAnimation on ui_ { from: 0; to: 1; duration: root.reduceMotion ? 0 : 500; easing.type: Easing.OutCubic; running: true }
 
-  // двоичные часы и время
-  Column {
-    x: 70 * root.s
-    anchors.bottom: parent.bottom; anchors.bottomMargin: 80 * root.s
-    spacing: 16 * root.s
+  Item {
+    anchors.fill: parent
     opacity: root.ui_
-    Grid {
-      id: bcd
-      readonly property real d: 34 * root.s
-      columns: 6
-      spacing: 6 * root.s
-      Repeater {
-        model: 24
-        Rectangle {
-          required property int index
-          readonly property bool lit: (root.digits[index % 6] >> (3 - Math.floor(index / 6))) & 1
-          width: bcd.d; height: bcd.d; radius: bcd.d / 2
-          color: lit ? "#e6e6e7" : Qt.rgba(0.62, 0.62, 0.63, 0.45)
-          Behavior on color { ColorAnimation { duration: 220 } }
-        }
+
+    Text {
+      anchors.horizontalCenter: parent.horizontalCenter
+      y: root.height * 0.19 - height / 2
+      text: Qt.formatTime(root.now, root.clock24 ? "HH:mm" : "h:mm AP")
+      color: Qt.rgba(0.55, 0.55, 0.56, 0.85)
+      font.family: root.mono; font.pixelSize: 76 * root.s
+    }
+    Text {
+      visible: root.showDate
+      anchors.horizontalCenter: parent.horizontalCenter
+      y: root.height * 0.25 - height / 2
+      text: Qt.locale("en_US").toString(root.now, "dddd, MMMM d, yyyy")
+      color: Qt.rgba(0.55, 0.55, 0.56, 0.85)
+      font.family: root.mono; font.pixelSize: 22 * root.s
+    }
+
+    // аватар
+    Rectangle {
+      id: avatar
+      anchors.horizontalCenter: parent.horizontalCenter
+      y: root.height * 0.449 - height / 2
+      width: 92 * root.s; height: width; radius: width / 2
+      color: "#2a2a2c"
+      border.width: 2 * root.s; border.color: Qt.rgba(0.6, 0.6, 0.62, 0.7)
+      clip: true
+      Image {
+        id: faceImg
+        anchors.fill: parent; anchors.margins: 2 * root.s
+        source: "file://" + Quickshell.env("HOME") + "/.face"
+        fillMode: Image.PreserveAspectCrop
+        visible: status === Image.Ready
+      }
+      Image {
+        anchors.fill: parent; anchors.margins: 2 * root.s
+        visible: faceImg.status !== Image.Ready
+        source: "file://" + root.themeBg + "0r-still.jpg"
+        sourceClipRect: Qt.rect(1170, 380, 900, 900)
+        fillMode: Image.PreserveAspectCrop
       }
     }
     Text {
-      text: Qt.formatTime(root.now, root.clock24 ? "HH:mm" : "hh:mm AP") + (root.showDate ? "   //   " + Qt.formatDate(root.now, "yyyy.MM.dd") : "")
-      color: root.ink; font.family: root.mono; font.pixelSize: 18 * root.s
+      anchors.horizontalCenter: parent.horizontalCenter
+      y: root.height * 0.516 - height / 2
+      text: root.userName.charAt(0).toUpperCase() + root.userName.slice(1)
+      color: root.soft; font.family: root.mono; font.pixelSize: 15 * root.s
     }
-  }
 
-  // HUD справа сверху
-  Column {
-    anchors.right: parent.right; anchors.rightMargin: 70 * root.s
-    y: 90 * root.s
-    spacing: 4 * root.s
-    opacity: root.ui_
-    Text { text: "BUNKER_LINK : LOCKED [ X ]"; color: root.ink; font.family: root.mono; font.pixelSize: 15 * root.s; font.bold: true }
-    Text { text: "UNIT_ID     : " + root.userName.toUpperCase(); color: root.ink; font.family: root.mono; font.pixelSize: 14 * root.s }
-    Text { text: "STATUS      : " + (root.authenticatingPassword ? "VERIFYING..." : "AWAITING_ACCESS"); color: root.dimInk; font.family: root.mono; font.pixelSize: 14 * root.s }
-  }
-
-  // остров пароля
-  Item {
-    id: face
-    property real shake: 0
-    anchors.horizontalCenter: parent.horizontalCenter
-    anchors.horizontalCenterOffset: shake * root.s
-    anchors.bottom: parent.bottom; anchors.bottomMargin: 120 * root.s
-    width: 460 * root.s; height: 52 * root.s
-    opacity: root.ui_
-    Rectangle { width: parent.width; height: 3 * root.s; color: "#1f4163" }
-    Rectangle { y: parent.height - 3 * root.s; width: parent.width; height: 3 * root.s; color: "#1f4163" }
-    Rectangle {
-      y: 4 * root.s; width: parent.width; height: parent.height - 8 * root.s; radius: 4
-      color: Qt.rgba(0.118, 0.118, 0.125, 0.94)
-      border.width: 1; border.color: root.failureMessage.length > 0 ? root.ink : Qt.rgba(1, 1, 1, 0.1)
+    // поле пароля и стрелка
+    Item {
+      id: face
+      property real shake: 0
+      anchors.horizontalCenter: parent.horizontalCenter
+      anchors.horizontalCenterOffset: shake * root.s
+      y: root.height * 0.554 - height / 2
+      width: 216 * root.s; height: 22 * root.s
+      Rectangle {
+        width: 186 * root.s; height: parent.height; radius: 2 * root.s
+        color: Qt.rgba(0.25, 0.25, 0.26, 0.85)
+        border.width: 1; border.color: root.failureMessage.length > 0 ? Commons.Color.urgent : Qt.rgba(1, 1, 1, 0.12)
+        PasswordField {
+          id: pw
+          host: root
+          anchors { fill: parent; leftMargin: 6 * root.s; rightMargin: 22 * root.s }
+          bare: true
+          fieldWidth: width
+          fieldHeight: height
+          fieldFontSize: 10 * root.s
+          dotFontSize: 10 * root.s
+          dotLetterSpacing: 2 * root.s
+          textAlignment: TextInput.AlignLeft
+          fontFamily: root.mono
+          textColor: "#e4e4e5"
+          placeholderColor: Qt.rgba(1, 1, 1, 0.35)
+          placeholderText: root.authenticatingPassword ? "…" : "Password"
+        }
+        Text { anchors.right: parent.right; anchors.rightMargin: 6 * root.s; anchors.verticalCenter: parent.verticalCenter; text: String.fromCodePoint(0xf0208); color: root.soft; font.family: root.mono; font.pixelSize: 11 * root.s }
+      }
+      Rectangle {
+        anchors.right: parent.right
+        width: 24 * root.s; height: parent.height; radius: 2 * root.s
+        color: Qt.rgba(0.25, 0.25, 0.26, 0.85)
+        border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.12)
+        Text { anchors.centerIn: parent; text: "→"; color: root.soft; font.family: root.mono; font.pixelSize: 11 * root.s }
+        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.submitPassword(root.passwordText) }
+      }
     }
     Text {
-      id: label
-      x: 18 * root.s; anchors.verticalCenter: parent.verticalCenter
-      text: root.failureMessage.length > 0 ? "ACCESS_DENIED // " + root.failedAttempts + " :" : "ACCESS_CODE :"
-      color: root.ink; font.family: root.mono; font.pixelSize: 14 * root.s
+      anchors.horizontalCenter: face.horizontalCenter
+      anchors.top: face.bottom; anchors.topMargin: 4 * root.s
+      visible: root.failureMessage.length > 0
+      text: root.failureMessage
+      color: root.soft; font.family: root.mono; font.pixelSize: 10 * root.s
     }
-    PasswordField {
-      id: pw
-      host: root
-      anchors { left: label.right; leftMargin: 12 * root.s; right: parent.right; rightMargin: 18 * root.s; top: parent.top; bottom: parent.bottom }
-      bare: true
-      fieldWidth: width
-      fieldHeight: height
-      fieldFontSize: 14 * root.s
-      dotFontSize: 14 * root.s
-      dotLetterSpacing: 3 * root.s
-      textAlignment: TextInput.AlignLeft
-      fontFamily: root.mono
-      textColor: root.ink
-      placeholderColor: root.dimInk
-      placeholderText: root.authenticatingPassword ? "..." : "_"
+
+    // что играет
+    Row {
+      visible: !!root.player && root.failureMessage.length === 0
+      anchors.horizontalCenter: parent.horizontalCenter
+      y: root.height * 0.585 - height / 2
+      spacing: 12 * root.s
+      Text {
+        width: 150 * root.s; elide: Text.ElideRight
+        text: root.player ? String(root.player.trackTitle || root.player.identity || "") : ""
+        color: root.soft; font.family: root.mono; font.pixelSize: 10 * root.s
+      }
+      Text {
+        text: root.player && root.player.isPlaying ? "⏸" : "⏵"
+        color: root.soft; font.pixelSize: 13 * root.s
+        MouseArea { anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor; onClicked: if (root.player) root.player.togglePlaying() }
+      }
     }
-  }
-  Text {
-    anchors.horizontalCenter: parent.horizontalCenter
-    anchors.top: face.bottom; anchors.topMargin: 14 * root.s
-    opacity: root.ui_
-    text: "[ ALL SYSTEMS LOCKED ]"
-    color: root.dimInk; font.family: root.mono; font.pixelSize: 12 * root.s
+
+    // Sleep / Switch User
+    Row {
+      anchors.horizontalCenter: parent.horizontalCenter
+      y: root.height * 0.69 - 16 * root.s
+      spacing: 46 * root.s
+      Repeater {
+        model: [{ g: 0xf04b2, t: "Sleep" }, { g: 0xf0019, t: "Switch User" }]
+        Column {
+          required property var modelData
+          required property int index
+          spacing: 6 * root.s
+          Rectangle {
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: 30 * root.s; height: width; radius: width / 2
+            color: "transparent"; border.width: 2 * root.s; border.color: root.soft
+            Text { anchors.centerIn: parent; text: String.fromCodePoint(modelData.g); color: root.soft; font.family: root.mono; font.pixelSize: 14 * root.s }
+            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: if (index === 0) Quickshell.execDetached(["systemctl", "suspend"]) }
+          }
+          Text { anchors.horizontalCenter: parent.horizontalCenter; text: modelData.t; color: root.soft; font.family: root.mono; font.pixelSize: 10 * root.s }
+        }
+      }
+    }
   }
 
   SequentialAnimation {
