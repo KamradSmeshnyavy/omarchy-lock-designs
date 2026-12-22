@@ -475,6 +475,18 @@
     ]
   },
   {
+    "id": "hex",
+    "file": "Hex.qml",
+    "name": "HEX",
+    "description": "The HEX rice (own): ACCESS TERMINAL — a rain of hex digits, a status line with the keyboard layout, Caps Lock and battery, and a terminal window with a clock built of hex digits that decrypts every minute and a getty prompt «host login: / Password: ***»; a wrong password breaks the clock into DENIED and prints «Login incorrect» with the count of attempts",
+    "description_ru": "Райс HEX (свой): ACCESS TERMINAL — дождь шестнадцатеричных цифр, строка статуса с раскладкой, Caps Lock и батареей, окно терминала с часами из цифр, которые расшифровываются каждую минуту, и приглашением getty «машина login: / Password: ***»; неверный пароль рвёт часы в DENIED и печатает «Login incorrect» со счётчиком попыток",
+    "tags": [
+      "terminal",
+      "clock",
+      "animated"
+    ]
+  },
+  {
     "id": "wired",
     "file": "Wired.qml",
     "name": "Wired",
