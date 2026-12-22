@@ -13,7 +13,7 @@ DesignBase {
   id: root
   field: pw
 
-  readonly property string term: Qt.fontFamilies().indexOf("Terminess Nerd Font Mono") !== -1 ? "Terminess Nerd Font Mono" : root.font
+  readonly property string term: ["DotMatrix Term", "Terminess Nerd Font Mono"].find(f => Qt.fontFamilies().indexOf(f) !== -1) || root.font
   readonly property real s: Math.min(1.5, height / 1080)
   function a(c, k) { return Qt.rgba(c.r, c.g, c.b, k) }
   readonly property color line: a(root.accent, 0.55)

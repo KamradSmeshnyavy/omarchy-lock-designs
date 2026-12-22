@@ -8,7 +8,7 @@ DesignBase {
   field: pw
 
   readonly property color warm: Qt.lighter(root.accent, 1.12)
-  readonly property string mono: Qt.fontFamilies().indexOf("Terminess Nerd Font") !== -1 ? "Terminess Nerd Font" : root.font
+  readonly property string mono: ["DotMatrix Term", "Terminess Nerd Font"].find(f => Qt.fontFamilies().indexOf(f) !== -1) || root.font
 
   Wallpaper { anchors.fill: parent; host: root; blur: 0 }
   Rectangle { anchors.fill: parent; color: Qt.rgba(0, 0, 0, 0.3) }
