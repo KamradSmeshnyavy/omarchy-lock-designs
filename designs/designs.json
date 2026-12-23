@@ -504,5 +504,17 @@
     "name": "Bruteon",
     "description": "The Bruteon rice (Darkkal44, GPL-3.0): his own lock screen — the wallpaper under a dim, a keycap card with the clock, greeting, avatar and a password typed as keys, weather, Wi-Fi, battery, Caps Lock, his player and power keys with confirmation; his code from omarchy-rices/bruteon, PAM stays stock",
     "description_ru": "Райс Bruteon (Darkkal44, GPL-3.0): его же экран блокировки — обои под затемнением, карточка-клавиша с часами, приветствием, аватаром и паролем «клавишами», погода, Wi-Fi, батарея, Caps Lock, его плеер и кнопки питания с подтверждением; код — его, из omarchy-rices/bruteon, PAM стоковый"
+  },
+  {
+    "id": "caelestia",
+    "file": "Caelestia.qml",
+    "name": "Caelestia",
+    "description": "The Caelestia rice (caelestia-dots, ported by omacale, GPL-3.0): its own lock screen — a lock square that unfolds into a card with the weather, a fetch, the player, a tall clock, a password typed as Material shapes, resources and notifications, and folds back on unlock; its code from omarchy-rices/caelestia, PAM stays stock",
+    "description_ru": "Райс Caelestia (caelestia-dots в переносе omacale, GPL-3.0): её же экран блокировки — квадрат с замком раскрывается в карточку с погодой, сведениями о системе, плеером, высокими часами, паролем фигурами Material, ресурсами и уведомлениями, а после входа складывается обратно; код — её, из omarchy-rices/caelestia, PAM стоковый",
+    "tags": [
+      "cards",
+      "clock",
+      "animated"
+    ]
   }
 ]
