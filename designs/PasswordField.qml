@@ -9,6 +9,7 @@ import qs.Ui
 // поэтому дизайн только ставит поле на место и, если надо, меняет вид.
 //
 //   bare: true — без рамки и фона, только точки/подсказка (дизайн zen и т.п.)
+//   quiet: true — и без надписей в поле: их рисует дизайн (nodes)
 BorderSurface {
   id: field
 
@@ -18,6 +19,8 @@ BorderSurface {
   property int fieldHeight: 67
   property int outlineThickness: 3
   property bool bare: false
+  property bool quiet: false        // «Checking…», ошибку и подсказку рисует сам дизайн
+  signal keyed(int key)             // любая клавиша в поле — до его собственной обработки
   property real fieldRadius: Style.cornerRadius
   property color fill: Commons.Color.lock.background
   property color textColor: Commons.Color.lock.text
@@ -117,7 +120,8 @@ BorderSurface {
 
     Keys.onPressed: function(event) {
       field.host.wakeRequested()
-      if (event.key === Qt.Key_Escape || (event.modifiers & Qt.ControlModifier && event.key === Qt.Key_U)) {
+      field.keyed(event.key)
+      if (event.key === Qt.Key_Escape || (event.modifiers & Qt.ControlModifier && (event.key === Qt.Key_U || event.key === Qt.Key_Backspace))) {
         field.host.passwordTextEdited("")
         event.accepted = true
       }
@@ -128,7 +132,7 @@ BorderSurface {
     textFormat: Text.PlainText
     anchors.fill: input
     text: field.host.authenticatingPassword ? "Checking…" : (field.errorState ? field.host.failureMessage : field.placeholderText)
-    visible: input.text.length === 0
+    visible: !field.quiet && input.text.length === 0
     color: field.host.authenticatingPassword ? field.textColor : (field.errorState ? Commons.Color.lock.textError : field.placeholderColor)
     font.family: field.fontFamily
     font.pixelSize: field.fieldFontSize
@@ -143,7 +147,7 @@ BorderSurface {
     anchors.right: parent.right
     anchors.rightMargin: field.borderRight + 18
     anchors.verticalCenter: parent.verticalCenter
-    visible: field.host.fingerprintConfigured
+    visible: field.host.fingerprintConfigured && !field.quiet
     text: "󰈷"
     color: field.placeholderColor
     font.family: field.fontFamily

@@ -139,6 +139,7 @@ Item {
   }
 
   function beginLock() {
+    cancelLeaving()
     if (!passwordPamConfigured) {
       logEvent("lock-denied: missing-pam")
       return false
@@ -158,8 +159,25 @@ Item {
     return true
   }
 
+  // design: выход дизайна (Nodes): вход уже подтверждён, экран отпускается, когда линии смотались, — не позже 0,7 с.
+  property bool leaving: false
+  property int exitMs: 0
+  property color exitColor: "transparent"
+  Timer { id: exitTimer; onTriggered: root.finishUnlock() }
+  function cancelLeaving() { leaving = false; exitTimer.stop(); curtain.up = false }
+
   function finishUnlock() {
-    if (!root.currentlyLocked()) return
+    if (!root.currentlyLocked()) { cancelLeaving(); return }
+    if (!leaving && exitMs > 0) {
+      leaving = true
+      if (fingerprintPam.active) fingerprintPam.abort()
+      curtain.up = true
+      exitTimer.interval = Math.min(700, exitMs)
+      exitTimer.restart()
+      return
+    }
+    exitTimer.stop()
+    leaving = false
 
     lockRequested = false
     pendingSessionLock = false
@@ -168,6 +186,7 @@ Item {
     resetAuthenticationState()
     idleBlankTimer.stop()
     sessionLock.locked = false
+    curtain.up = false
     logEvent("unlocked")
     runWake()
   }
@@ -240,6 +259,9 @@ Item {
     }
   }
 
+  // nodes: показ нажатых клавиш (widgets/NdKeys.qml) молчит, пока экран заперт, — он выдал бы длину пароля
+  onLockedChanged: Quickshell.execDetached(["hyprctl", "eval", "if NodesBridge then NodesBridge.hush = " + locked + " end"])
+
   WlSessionLock {
     id: sessionLock
 
@@ -288,7 +310,11 @@ Item {
         authenticatingPassword: root.authenticatingPassword
         failureMessage: root.failureMessage
         failedAttempts: root.failedAttempts
-        inputEnabled: root.lockRequested
+        inputEnabled: root.lockRequested && !root.leaving
+        leaving: root.leaving
+        onExitMsChanged: root.exitMs = exitMs
+        onExitColorChanged: root.exitColor = exitColor
+        Component.onCompleted: { root.exitMs = exitMs; root.exitColor = exitColor }
         loadBackground: root.locked
         passwordText: root.enteredPassword
         onPasswordTextEdited: function(password) { root.enteredPassword = password }
@@ -298,6 +324,24 @@ Item {
       }
 
     }
+  }
+
+  // design: занавес цвета последнего кадра: стол проступает из-под него, а не возникает рывком
+  PanelWindow {
+    id: curtain
+    property bool up: false
+    property real k: 0
+    onUpChanged: { fall.stop(); if (up) k = 1; else if (k > 0) fall.start() }
+    NumberAnimation { id: fall; target: curtain; property: "k"; to: 0; duration: 320; easing.type: Easing.InOutQuad }
+    visible: k > 0 && root.exitColor.a > 0
+    anchors { top: true; bottom: true; left: true; right: true }
+    color: "transparent"
+    WlrLayershell.namespace: "omarchy-lock-curtain"
+    WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+    exclusionMode: ExclusionMode.Ignore
+    mask: Region {}
+    Rectangle { anchors.fill: parent; color: root.exitColor; opacity: curtain.k }
   }
 
   PanelWindow {
@@ -536,7 +580,8 @@ Item {
 
     function lock(): string {
       if (!root.passwordPamConfigured) return "missing-pam"
-      if (!root.currentlyLocked() && !root.beginLock()) return "failed"
+      // design: блокировка во время выхода — остаёмся заблокированными, а не отпускаем экран через треть секунды
+      if ((root.leaving || !root.currentlyLocked()) && !root.beginLock()) return "failed"
       return "ok"
     }
 

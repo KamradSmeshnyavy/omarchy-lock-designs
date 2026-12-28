@@ -516,5 +516,17 @@
       "clock",
       "animated"
     ]
+  },
+  {
+    "id": "nodes",
+    "file": "Nodes.qml",
+    "name": "Nodes",
+    "description": "The Nodes rice (after a video by u/Sturdy_Individual, own code): a grid, a clock box on a line that shows the battery charge, the current track with sound bars; typing turns the clock into the password, one square per character, and the lines wind up on unlock",
+    "description_ru": "Райс Nodes (по видео u/Sturdy_Individual, код свой): сетка, плашка с часами на линии, показывающей заряд, над ней трек со столбиками звука; при наборе часы сменяются паролем — квадрат на символ, после входа линии сматываются",
+    "tags": [
+      "clock",
+      "animated",
+      "media"
+    ]
   }
 ]

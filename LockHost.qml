@@ -26,6 +26,10 @@ Item {
   // Превью конкретного дизайна (IPC previewDesign) поверх выбранного.
   property string designOverride: ""
   property bool preview: false
+  // Выход: PAM уже пройден, дизайн с exitMs > 0 доигрывает его (leaving), потом Service отпускает экран.
+  property bool leaving: false
+  readonly property int exitMs: !designBroken && design.item && "exitMs" in design.item ? Number(design.item.exitMs) || 0 : 0
+  readonly property color exitColor: !designBroken && design.item && "exitColor" in design.item ? design.item.exitColor : "transparent"
 
   signal submitPassword(string password)
   signal passwordTextEdited(string password)
@@ -117,6 +121,7 @@ Item {
     item.loadBackground = Qt.binding(function() { return host.loadBackground && host.activeItem === item })
     item.passwordText = Qt.binding(function() { return host.passwordText })
     if ("settings" in item) item.settings = Qt.binding(function() { return host.config })
+    if ("leaving" in item) item.leaving = Qt.binding(function() { return host.leaving })
     if ("preview" in item) item.preview = Qt.binding(function() { return host.preview })
     if ("sddmTheme" in item) item.sddmTheme = Qt.binding(function() { return host.designId.indexOf("sddm:") === 0 ? host.designId.slice(5) : "" })
     item.submitPassword.connect(function(p) { if (host.activeItem === item) host.submitPassword(p) })
